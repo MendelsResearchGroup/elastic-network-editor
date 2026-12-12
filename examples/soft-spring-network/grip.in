@@ -1,0 +1,31 @@
+# Finite motif under direct horizontal compression.
+units lj
+dimension 2
+boundary f f p
+atom_style full
+bond_style harmonic
+angle_style harmonic
+read_data network.lmp
+change_box all x final -8 8 y final -8 8
+neighbor 0.3 nsq
+
+group left id 2 6
+group right id 12 15
+group upper id 3 11
+group lower id 7 14
+fix left_grip left setforce 0 NULL 0
+fix right_grip right setforce 0 NULL 0
+compute left_x left reduce ave x
+compute right_x right reduce ave x
+compute upper_y upper reduce ave y
+compute lower_y lower reduce ave y
+variable width equal c_right_x-c_left_x
+variable height equal c_upper_y-c_lower_y
+thermo_style custom step pe v_width v_height
+
+minimize 0 1e-10 10000 100000
+print "EDITOR_REFERENCE $(v_width:%.17g) $(v_height:%.17g)"
+displace_atoms left move 0.06 0 0 units box
+displace_atoms right move -0.06 0 0 units box
+minimize 0 1e-10 10000 100000
+print "GRIP_END $(v_width:%.17g) $(v_height:%.17g)"
