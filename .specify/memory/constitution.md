@@ -1,19 +1,15 @@
 <!--
 Sync Impact Report
-Version change: 2.0.0 -> 2.1.0
-Modified principles:
-- One Browser Application -> Architecture and Framework Stability
-- TypeScript and React, Simply -> Minimal, Conventional Changes
-- Proportionate Verification -> Tested Behavioral Changes
-Added sections:
-- Public API Stability
-Removed sections:
-- None
+Version change: 2.1.0 -> 3.0.0
+Modified principles: None
+Added sections: None
+Removed section: Public API Stability
+Development Workflow no longer requires approval for API, type or format changes.
 Templates requiring updates:
-- .specify/templates/plan-template.md: updated
-- .specify/templates/spec-template.md: compatible; no update required
-- .specify/templates/tasks-template.md: updated
-- AGENTS.md: updated
+- ✅ .specify/templates/plan-template.md
+- ✅ .specify/templates/tasks-template.md
+- ✅ AGENTS.md
+- .specify/templates/spec-template.md remains compatible.
 Follow-up TODOs: none
 -->
 
@@ -72,23 +68,13 @@ a test framework.
   supported user flow.
 - Remove obsolete code when replacing behavior; do not keep parallel legacy paths.
 
-## Public API Stability
-
-Public APIs, exported types, persisted data formats, imported file formats, and
-user-visible workflow contracts MUST remain compatible. A plan that requires an
-incompatible change MUST identify the exact contract and obtain explicit user
-approval before implementation. Internal refactoring MUST NOT be used as an
-implicit reason to change a public contract.
-
 ## Development Workflow
 
 Specifications MUST describe the primary user outcome and supported path first.
 Plans MUST identify the smallest set of existing files that can implement it and
 state why any architecture change, dependency, abstraction, or persistent state is
-necessary. Plans MUST identify affected public contracts and confirm compatibility
-or record that user approval is required. Tasks SHOULD be few, concrete, ordered
-around a working vertical change, and include focused test work for behavioral
-changes.
+necessary. Tasks SHOULD be few, concrete, ordered around a working vertical
+change, and include focused test work for behavioral changes.
 
 Implementation MUST preserve existing naming and style conventions and avoid
 unrelated refactoring. Verification MUST be reported, but the process MUST NOT
@@ -112,4 +98,4 @@ Versioning follows semantic versioning:
 Plans MUST record justified violations in the Complexity Tracking section. Review
 MUST reject complexity justified only by hypothetical future needs.
 
-**Version**: 2.1.0 | **Ratified**: 2026-06-25 | **Last Amended**: 2026-06-25
+**Version**: 3.0.0 | **Ratified**: 2026-06-25 | **Last Amended**: 2026-12-16

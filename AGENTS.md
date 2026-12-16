@@ -18,7 +18,6 @@ list before editing app code.
 - Prefer fewer moving parts, direct TypeScript/React code, and existing dependencies.
 - Preserve the existing architecture unless a concrete requirement cannot fit it.
 - Keep diffs minimal and follow neighboring naming and style conventions.
-- Do not change public APIs, exported types, or data formats without user approval.
 - Never introduce a new framework unless explicitly requested.
 - Trust typed internal invariants. Validate only actual external boundaries.
 - Do not add speculative conditions, wrappers, abstractions, or fallback paths.

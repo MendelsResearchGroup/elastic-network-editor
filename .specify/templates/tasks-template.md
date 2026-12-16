@@ -36,7 +36,5 @@ Group work by user story when there is more than one independently useful story.
   test framework.
 - Validate external input at its entry point. Do not repeat checks downstream.
 - Prefer changing an existing component, hook, or utility over adding a new layer.
-- Preserve public APIs and persisted/imported formats unless the user has approved
-  the exact incompatible change.
 - Follow naming and style conventions in neighboring files.
 - Keep each user story usable after its tasks are complete.

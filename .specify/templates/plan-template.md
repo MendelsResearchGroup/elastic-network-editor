@@ -48,7 +48,6 @@
 - Implements the supported user path with the fewest practical states and branches.
 - Adds or updates focused tests for each behavioral change.
 - Requests approval first if satisfying the test requirement needs a new test framework.
-- Preserves public APIs and formats, or identifies the exact change requiring user approval.
 
 ## Project Structure
 
