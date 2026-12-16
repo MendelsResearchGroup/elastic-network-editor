@@ -7,8 +7,8 @@ When compressed horizontally by 3%, a periodic array of corner-connected squares
 Open the [exact rotating-square network on the website](https://mendelsresearchgroup.github.io/elastic-network-editor/?example=rotating-squares) to start compression directly. To import it manually, follow these steps.
 
 1. Save [rotating-squares.lmp](rotating-squares.lmp) and open the [Elastic Network Editor](https://mendelsresearchgroup.github.io/elastic-network-editor/).
-2. Choose **Load .lmp** and select the file. Check the preview for 32 atoms, 96 bonds and 0 angles. The editor opens with a different example by default.
-3. Select **Auxetic Compression**, click **Simulate**, and read **Box analysis** at the final frame. Negative axial and transverse strains mean the network narrowed in both directions.
+2. Choose **Load .lmp** and select the file. Open **Network data** and check the preview for 32 atoms, 96 bonds and 0 angles.
+3. Select **Auxetic Compression**, click **Simulate**, and open **Measurements** to read **Box analysis** at the final frame. Negative axial and transverse strains mean the network narrowed in both directions.
 
 On 19 November 2026 the public editor showed axial strain −0.002628, transverse strain −0.002625 and Poisson ratio −0.9991 at frame 2628. We paused the interactive run to capture the display. The full 3% endpoint below comes from a separate run of the same input and runtime.
 

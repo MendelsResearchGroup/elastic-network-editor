@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { measurementsCsv } from "./measurements";
-
-// @ts-expect-error OrbitControls does not expose declarations through this path.
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { useLammps } from "./useLammps";
 import type { SimulationScriptSpec, StepFrame } from "./useLammps";
 import { BaseButton } from "./BaseButton";

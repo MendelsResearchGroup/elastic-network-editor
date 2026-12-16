@@ -1,6 +1,6 @@
 # Negative thermal expansion in a square spring lattice
 
-[Run the network in the editor](https://mendelsresearchgroup.github.io/elastic-network-editor/?example=negative-thermal-expansion). The simulation starts automatically. After both temperature plateaus, read **Time-averaged thermal response**. The instantaneous area fluctuates with the barostat, so compare the two reported means.
+[Run the network in the editor](https://mendelsresearchgroup.github.io/elastic-network-editor/?example=negative-thermal-expansion). The simulation starts automatically. After both temperature plateaus, open **Measurements** and read **Time-averaged thermal response**. The instantaneous area fluctuates with the barostat, so compare the two reported means.
 
 The [input](lattice.lmp) contains a periodic 6 × 6 square lattice with harmonic edge springs (coefficient 20, rest length 1) and softer diagonal braces (0.5, √2). Transverse fluctuations can shorten the projected spacing between neighbors even when stretching an individual spring costs energy. This example uses its own parameters and tests the sign of the two-dimensional area response. For the square-lattice mechanism, see [Mao et al., *Mechanical instability at finite temperature* (2015)](https://doi.org/10.1038/ncomms6968).
 
