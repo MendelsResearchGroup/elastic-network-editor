@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { measurementsCsv } from "./measurements";
 
 // @ts-expect-error OrbitControls does not expose declarations through this path.
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
@@ -14,6 +15,7 @@ import {
 
 type BondsView = { count: number; p1: Float32Array; p2: Float32Array };
 type Frame = {
+  step: number;
   pos: Float32Array;
   bondsPacked: Float32Array;
   bondCount: number;
@@ -651,6 +653,7 @@ export default function Simulation({
     }
 
     frames.current.push({
+      step: stepFrame.step,
       pos: stepFrame.positions,
       bondsPacked,
       bondCount: stepFrame.bondCount,
@@ -702,6 +705,14 @@ export default function Simulation({
 
   const visibleFrames = frames.current.slice(0, frameCount);
   const compression = script.id === "auxetic-compress";
+  function downloadMeasurements() {
+    const csv = measurementsCsv(visibleFrames, compression);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    link.download = `${script.id}-${visibleFrames.length}-frames.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
   const referenceBox = visibleFrames[selectedFrame]?.reference;
   const selectedBox = visibleFrames[selectedFrame]?.box ?? null;
   const selectedMeasurement =
@@ -721,7 +732,7 @@ export default function Simulation({
 
   return (
     <div className="simulation-pane">
-      <div className="flex items-center gap-3">
+      <div className="playback flex items-center gap-3">
         <BaseButton
           variant="primary"
           disabled={status === "running"}
@@ -753,7 +764,7 @@ export default function Simulation({
             onScrubStart();
           }}
           onLostPointerCapture={onScrubEnd}
-          className="flex-1 accent-slate-900 cursor-pointer"
+          className="min-w-0 flex-1 cursor-pointer"
         />
         <span ref={frameLabelRef} className="text-xs w-16 text-right tabular-nums">—</span>
       </div>
@@ -771,7 +782,18 @@ export default function Simulation({
 
         <div className="flex flex-col gap-3 min-w-0">
           <section className="border border-slate-200 p-3">
-            <h3 className="text-sm font-semibold mb-2">Box analysis</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 className="text-sm font-semibold">Box analysis</h3>
+                <p className="text-xs text-slate-600 tabular-nums">
+                  {frameCount} recorded {frameCount === 1 ? "frame" : "frames"} · LJ units
+                </p>
+              </div>
+              <BaseButton variant="success" disabled={!frameCount} onClick={downloadMeasurements}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
+                Download CSV
+              </BaseButton>
+            </div>
             <p className="text-sm text-slate-600 mb-2">Interpreting cell strain as material strain requires a network that transmits load across the periodic boundaries.</p>
             {selectedBox ? (
               <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">

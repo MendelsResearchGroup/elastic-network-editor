@@ -11,7 +11,8 @@ Elastic Network Editor is a browser-based playground for sketching elastic sprin
 
 - **Interactive graph editor** – Add or remove atoms and bonds, drag selections with optional grid snapping, and edit spring constants directly on the canvas or in the data tables.
 - **Undo-friendly workflow** – Full undo/redo history, plus copy/paste and delete shortcuts for rapidly iterating on lattice layouts.
-- **LAMMPS export on the fly** – The side panel always shows the current `.lmp` data file, including inferred angle terms and bond coefficients.
+- **LAMMPS export on the fly** – Open Network data to see the current `.lmp` file, including angle terms and bond coefficients.
+- **Measurement export** – Download frame-by-frame measurements as CSV for plotting and comparing simulation runs.
 - **Built-in simulations** – Launch LAMMPS scripts in a three.js viewer without leaving the page; switch between scenarios like thermal expansion or auxetic compression.
 - **Script extensibility** – Drop additional deformation scripts or support files in `public/` to prototype new load cases or potentials.
 
@@ -34,10 +35,10 @@ Visit the printed local address (normally `http://localhost:5173`). The app also
 ## Using the Editor
 
 1. **Build a network**
-   - Use _Add Atom_ and _Add Bond_ to seed the lattice.
-   - Shift+click to add or remove items from the selection; drag a selected atom to move the whole group.
+   - Use _+ Atom_ to add a node. Shift+click or tap two atoms and choose _+ Bond_ to connect them.
+   - Drag a selected atom to move the group. Undo restores the entire move.
    - Toggle the grid and snapping controls at the bottom of the canvas and adjust spacing to keep geometries tidy.
-   - Double-click a `k=` label or edit the tables on the right to tweak individual spring constants.
+   - Double-click a bond midpoint or edit the tables under _Network data_ to change individual spring constants.
 
 2. **Import existing geometries**
    - Choose _Load .lmp_ and pick a LAMMPS data file (see `public/minimal_network.lmp` for the expected format).
@@ -52,6 +53,11 @@ Visit the printed local address (normally `http://localhost:5173`). The app also
    - The WebAssembly LAMMPS engine (`lammps.js`) runs in the background; you can pause, resume, scrub through frames, or follow the live stream of timesteps.
    - Compression measures strain relative to the relaxed cell before loading. Heating shows the instantaneous temperature, area and percentage area change from the initial cell. A free-standing network can leave most of a zero-pressure cell empty. Interpreting cell strains as material strains requires a network that transmits load across the periodic boundaries.
    - Additional script assets (e.g., potentials, macros) are loaded from `public/` and mirrored into the LAMMPS virtual filesystem before each run.
+
+5. **Download measurements**
+   - Open _Measurements_ and choose _Download CSV_. The file contains every recorded frame of the current run up to the time of download, even if you have scrubbed back.
+   - Each row includes the frame number, LAMMPS step, width, height and area in reduced Lennard-Jones units. Compression adds fractional axial and transverse strain and Poisson ratio. Thermal runs add instantaneous temperature and percentage area change relative to the initial cell. The cold and hot plateau averages are shown separately in the viewer.
+   - Empty cells indicate unavailable values. Download before starting another run or returning to the editor.
 
 ## Extending Simulations
 

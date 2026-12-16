@@ -33,6 +33,5 @@ list before editing app code.
 - Report checks that could not run; do not add unrelated test infrastructure.
 
 <!-- SPECKIT START -->
-For additional context about technologies to be used, project structure,
-shell commands, and other important information, read the current plan
+See the [measurement export plan](specs/006-export-measurements/plan.md).
 <!-- SPECKIT END -->
