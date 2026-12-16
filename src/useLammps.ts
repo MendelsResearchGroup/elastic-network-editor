@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LammpsWorkerClient, WorkerStepData } from "lammps.js/client";
 import { boxDimensionsFromLengths, type BoxDimensions } from "./poisson";
 import { FrameGate } from "./frameGate";
+import { lammpsClientUrl } from "./loadLammps";
 
 type ScriptAsset = { path: string; target?: string };
 export type SimulationScriptSpec = { id: string; label: string; path: string; assets?: ReadonlyArray<ScriptAsset> };
@@ -76,7 +77,7 @@ export function useLammps(onPrint: (...args: unknown[]) => void, network: string
       onPrint(text);
     };
     try {
-      const moduleUrl = import.meta.env.BASE_URL + "lammps-runtime/client.js";
+      const moduleUrl = lammpsClientUrl(import.meta.env.BASE_URL, document.baseURI);
       const { LammpsClient }: typeof import("lammps.js/client") = await import(/* @vite-ignore */ moduleUrl);
       if (active.current !== run) return;
       const client = await LammpsClient.create({ print: output, printErr: output }, {

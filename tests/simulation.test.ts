@@ -2,10 +2,19 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { LammpsClient } from "lammps.js/client";
+import { lammpsClientUrl } from "../src/loadLammps.ts";
 import { calculateBoxMeasurement } from "../src/poisson.ts";
 import { generateLmp, parseLmp } from "../src/parse.ts";
 
 const asset = (path: string) => readFile(new URL("../public/" + path, import.meta.url), "utf8");
+
+test("the client import uses an absolute public URL under the editor base", () => {
+  const base = "/elastic-network-editor/";
+  for (const origin of ["http://127.0.0.1:5173", "https://mendelsresearchgroup.github.io"]) {
+    assert.equal(lammpsClientUrl(base, origin + base + "?example=rotating-squares"),
+      origin + base + "lammps-runtime/client.js");
+  }
+});
 
 for (const scenario of ["compression", "heating", "homepage starter"]) {
   test(`${scenario} delivers measured frames with the real serial LAMMPS build`, async () => {
