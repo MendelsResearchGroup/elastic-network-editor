@@ -1,25 +1,28 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { moveAtoms } from "./workspaceGraph";
 import type { Atom, Bond, ImportedModel } from "./model";
 import { orthogonalCell, periodicBondSegments } from "./periodicBonds";
 
 type Fragment = { A: Atom[]; B: Bond[]; angles: ImportedModel["angles"] };
 
 type CanvasViewProps = {
+  children: React.ReactNode;
   model?: ImportedModel;
   appendSelection: (atoms: Atom[], bonds: Bond[], angles: ImportedModel["angles"]) => void;
   atoms: Atom[];
   bonds: Bond[];
   scale: number;
-  selected: number | null;
-  setSelected: (id: number | null) => void;
+  selected: Set<number>;
+  setSelected: (ids: Set<number>) => void;
   setAtoms: React.Dispatch<React.SetStateAction<Atom[]>>;
   setBonds: React.Dispatch<React.SetStateAction<Bond[]>>;
   removeByIds: (ids: number[]) => void; 
-  addBondBetween: (i: number, j: number, k?: number) => void; 
+  addBond: () => void;
 };
 
 export default function CanvasView({
-  atoms,
+  children,
+  atoms: savedAtoms,
   bonds,
   scale,
   selected,
@@ -28,20 +31,19 @@ export default function CanvasView({
   setBonds,
   removeByIds,
   model, appendSelection,
-  addBondBetween, 
+  addBond,
 }: CanvasViewProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const dragRef = useRef<{
     start: { x: number; y: number };
-    last: { x: number; y: number };
     id: number | null;
-    pressed: boolean;
     moved: boolean;
-    groupDrag: boolean;
-    dx?: number; dy?: number;
+    ids: Set<number>;
   } | null>(null);
+  const [preview, setPreview] = useState<Atom[] | null>(null);
+  const atoms = preview ?? savedAtoms;
 
   const byId = useMemo(() => new Map(atoms.map(a => [a.id, a])), [atoms]);
   const cell = useMemo(() => orthogonalCell(model), [model]);
@@ -75,17 +77,6 @@ export default function CanvasView({
     observer.observe(canvas);
     return () => observer.disconnect();
   }, []);
-
-  const selectionRef = useRef<Set<number>>(new Set(selected != null ? [selected] : []));
-  const [tick, setTick] = useState(0);
-  const setSelection = useCallback((next: Set<number>) => {
-    selectionRef.current = next;
-    if (next.size === 1) setSelected([...next][0]); else setSelected(null);
-    setTick(t => t + 1);
-  }, [setSelected]);
-  useEffect(() => {
-    if (selected != null && !selectionRef.current.has(selected)) setSelection(new Set([selected]));
-  }, [selected, setSelection]);
 
   const atomsRef = useRef(atoms); useEffect(() => { atomsRef.current = atoms; }, [atoms]);
   const bondsRef = useRef(bonds); useEffect(() => { bondsRef.current = bonds; }, [bonds]);
@@ -161,8 +152,8 @@ export default function CanvasView({
         ctx.beginPath();
         ctx.moveTo(x, view.y - halfH);
         ctx.lineTo(x, view.y + halfH);
-        ctx.strokeStyle = major ? "#94a3b8" : "#e2e8f0";
-        ctx.globalAlpha = major ? 0.9 : 0.7;
+        ctx.strokeStyle = major ? "#bfd1db" : "#dfe9ee";
+        ctx.globalAlpha = major ? 0.76 : 0.62;
         ctx.stroke();
       }
 
@@ -173,8 +164,8 @@ export default function CanvasView({
         ctx.beginPath();
         ctx.moveTo(view.x - halfW, y);
         ctx.lineTo(view.x + halfW, y);
-        ctx.strokeStyle = major ? "#94a3b8" : "#e2e8f0";
-        ctx.globalAlpha = major ? 0.9 : 0.7;
+        ctx.strokeStyle = major ? "#bfd1db" : "#dfe9ee";
+        ctx.globalAlpha = major ? 0.76 : 0.62;
         ctx.stroke();
       }
       ctx.restore();
@@ -184,8 +175,8 @@ export default function CanvasView({
 
     if (cell) {
       ctx.save();
-      ctx.strokeStyle = "#94a3b8";
-      ctx.lineWidth = px2(1);
+      ctx.strokeStyle = "#658399";
+      ctx.lineWidth = px2(1.4);
       ctx.setLineDash([px2(3), px2(4)]);
       ctx.strokeRect(cell.left, cell.top, cell.right - cell.left, cell.bottom - cell.top);
       ctx.restore();
@@ -195,14 +186,14 @@ export default function CanvasView({
     ctx.globalAlpha = 0.95;
     bonds.forEach(b => {
       const ai = byId.get(b.i), aj = byId.get(b.j); if (!ai || !aj) return;
-      const bothSel = selectionRef.current.has(b.i) && selectionRef.current.has(b.j);
+      const bothSel = selected.has(b.i) && selected.has(b.j);
       const segments = periodicBondSegments(ai, aj, cell);
       ctx.beginPath();
       for (const [start, end] of segments) {
         ctx.moveTo(start.x, start.y);
         ctx.lineTo(end.x, end.y);
       }
-      ctx.strokeStyle = bothSel ? "#1e40af" : "#334155";
+      ctx.strokeStyle = bothSel ? "#c45a12" : "#334f6b";
       ctx.lineWidth = bothSel ? px2(3) : px2(2);
       ctx.stroke();
 
@@ -228,18 +219,18 @@ export default function CanvasView({
 
     ctx.globalAlpha = 1;
     atoms.forEach(a => {
-      const sel = selectionRef.current.has(a.id);
-      const r = px2(8);
+      const sel = selected.has(a.id);
+      const r = px2(7.5);
       if (sel) {
         ctx.beginPath(); ctx.arc(a.x, a.y, r * 1.65, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(59,130,246,0.20)"; ctx.fill();
+        ctx.fillStyle = "rgba(249,142,48,0.23)"; ctx.fill();
       }
       ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = sel ? "#2563eb" : "#0ea5e9"; ctx.fill();
-      ctx.lineWidth = sel ? px2(3) : px2(2); ctx.strokeStyle = sel ? "#1e3a8a" : "#0c4a6e"; ctx.stroke();
+      ctx.fillStyle = sel ? "#fb923c" : "#13b7ae"; ctx.fill();
+      ctx.lineWidth = px2(1.8); ctx.strokeStyle = sel ? "#9a410d" : "#09565e"; ctx.stroke();
       ctx.fillStyle = "#111827"; ctx.font = `${px2(12)}px ui-sans-serif`; if (showLabels || sel) ctx.fillText(`${a.id}`, a.x + px2(10), a.y - px2(10));
     });
-  }, [atoms, bonds, scale, byId, tick, gridShow, gridSize, showLabels, WORLD, canvasSize, view, cell]);
+  }, [atoms, bonds, scale, byId, selected, gridShow, gridSize, showLabels, WORLD, canvasSize, view, cell]);
 
   function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
     const rr = Math.min(r, Math.abs(w)/2, Math.abs(h)/2);
@@ -261,39 +252,19 @@ export default function CanvasView({
     e.preventDefault();
     const p = getCanvasPoint(e);
     const id = hitTestAtom(p.x, p.y);
-    const isSelected = id != null && selectionRef.current.has(id);
-    dragRef.current = { start: p, last: p, id: id ?? null, pressed: true, moved: false, groupDrag: !!isSelected };
-    if (id != null && !isSelected) {
-      const a = byId.get(id); if (a) { dragRef.current.dx = p.x - a.x; dragRef.current.dy = p.y - a.y; }
-    }
+    const ids = id == null ? new Set<number>() : selected.has(id) ? selected : new Set([id]);
+    dragRef.current = { start: p, id, moved: false, ids };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const d = dragRef.current; if (!d || !d.pressed || !(e.buttons & 1)) return;
+    const d = dragRef.current;
+    if (!d || d.id == null || !(e.buttons & 1)) return;
     const p = getCanvasPoint(e);
-
-    if (!d.moved) {
-      if (Math.hypot(p.x - d.start.x, p.y - d.start.y) > MOVE_EPS) d.moved = true; else return;
-    }
-
-    if (d.groupDrag && selectionRef.current.size > 0) {
-      const ddx = p.x - d.last.x, ddy = p.y - d.last.y;
-      if (ddx || ddy) {
-        const sel = selectionRef.current;
-        setAtoms(prev => prev.map(a => {
-          if (!sel.has(a.id)) return a;
-          const nx = a.x + ddx, ny = a.y + ddy;
-          return { ...a, x: snap(nx), y: snap(ny) };
-        }));
-        d.last = p;
-      }
-    } else if (d.id != null) {
-      const { dx = 0, dy = 0 } = d;
-      const nx = p.x - dx, ny = p.y - dy;
-      setAtoms(prev => prev.map(a => (a.id === d.id ? { ...a, x: snap(nx), y: snap(ny) } : a)));
-      d.last = p;
-    }
+    const dx = p.x - d.start.x, dy = p.y - d.start.y;
+    if (!d.moved && Math.hypot(dx, dy) <= MOVE_EPS) return;
+    d.moved = true;
+    setPreview(moveAtoms(savedAtoms, d.ids, d.id, dx, dy, gridSnap ? gridSize : 0));
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -301,20 +272,22 @@ export default function CanvasView({
     if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     if (!d) return;
 
-    if (!d.moved) {
+    if (d.moved) {
+      if (preview && preview !== savedAtoms && e.type !== "pointercancel") setAtoms(preview);
+      setPreview(null);
+    } else {
       const id = d.id;
       if (id != null) {
-        if (e.shiftKey) {
-          const next = new Set(selectionRef.current);
+        if (e.shiftKey || e.pointerType === "touch") {
+          const next = new Set(selected);
           if (next.has(id)) next.delete(id); else next.add(id);
-          setSelection(next);
+          setSelected(next);
         } else {
-          setSelection(new Set([id]));
+          setSelected(new Set([id]));
         }
       } else {
-        if (!e.shiftKey) setSelection(new Set());
+        if (!e.shiftKey) setSelected(new Set());
       }
-      setTick(t => t + 1);
     }
     dragRef.current = null;
   };
@@ -342,7 +315,7 @@ export default function CanvasView({
   const clipboard = useRef<Fragment | undefined>(undefined);
 
   function copySelection() {
-    const sel = selectionRef.current; if (sel.size === 0) return null;
+    const sel = selected; if (sel.size === 0) return null;
     const A = atomsRef.current.filter(a => sel.has(a.id)).map(a => ({ ...a }));
     const idSet = new Set(A.map(a => a.id));
     const B = bondsRef.current.filter(b => idSet.has(b.i) && idSet.has(b.j)).map(b => ({ ...b }));
@@ -370,7 +343,7 @@ export default function CanvasView({
 
     const angles = data.angles.map(a => ({ ...a, i: idMap.get(a.i)!, j: idMap.get(a.j)!, k: idMap.get(a.k)! }));
     appendSelection(newAtoms, newBonds, angles);
-    setSelection(new Set(newAtoms.map(a => a.id)));
+    setSelected(new Set(newAtoms.map(a => a.id)));
   }
 
   const onWrapperKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (e) => {
@@ -380,11 +353,11 @@ export default function CanvasView({
     const key = e.key;
 
     if (key === "Delete" || key === "Backspace" || e.code === "Delete" || e.code === "Backspace") {
-      const ids = [...selectionRef.current];
+      const ids = [...selected];
       if (ids.length) {
         commitEditorIfOpen(true);
         removeByIds(ids);
-        setSelection(new Set());
+        setSelected(new Set());
         e.preventDefault();
         e.stopPropagation();
       }
@@ -399,7 +372,7 @@ export default function CanvasView({
 
     if (mod && (key === "v" || key === "V")) {
       const payload = clipboard.current;
-      if (!payload && selectionRef.current.size > 0) {
+      if (!payload && selected.size > 0) {
         const p = copySelection(); if (p) clipboard.current = p;
       }
       pasteSelection(clipboard.current);
@@ -408,9 +381,8 @@ export default function CanvasView({
     }
 
     if (mod && (key === "b" || key === "B")) {
-      const ids = [...selectionRef.current];
-      if (ids.length === 2) {
-        addBondBetween(ids[0], ids[1], 1);
+      if (selected.size === 2) {
+        addBond();
         e.preventDefault();
         e.stopPropagation();
       }
@@ -434,7 +406,7 @@ export default function CanvasView({
       ref={wrapperRef}
       tabIndex={0}
       onKeyDown={onWrapperKeyDown}
-      className="rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative outline-none"
+      className="relative"
     >
       <style>{`
         .bond-k-input { -moz-appearance: textfield; }
@@ -444,8 +416,8 @@ export default function CanvasView({
 
       <canvas
         ref={canvasRef}
-        className="w-full h-full bg-slate-50"
-        style={{ touchAction: "none", cursor: dragRef.current?.pressed ? "grabbing" : "default" }}
+        aria-label="Network editing canvas"
+        style={{ touchAction: "none", cursor: preview ? "grabbing" : "default" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -459,7 +431,7 @@ export default function CanvasView({
           ref={editorInputRef}
           className="bond-k-input absolute z-10 rounded-xl shadow-sm px-2 py-1 text-xs font-mono bg-white
                      border border-slate-300 outline-none focus:border-sky-400 ring-2 ring-sky-300"
-          type="number" inputMode="decimal" step="0.001"
+          aria-label="Bond stiffness" type="number" inputMode="decimal" step="0.001"
           value={editor.value}
           onChange={(e) => setEditor(ed => ed ? { ...ed, value: e.target.value } : ed)}
           onBlur={() => commitEditorIfOpen(true)}
@@ -467,15 +439,15 @@ export default function CanvasView({
             if (e.key === "Escape") { commitEditorIfOpen(false); }
             else if (e.key === "Enter") { (e.currentTarget as HTMLInputElement).blur(); }
           }}
-          style={{ left: editor.left + 8, top: editor.top - 12, width: 88 }}
+          style={{ left: Math.max(4, Math.min(editor.left + 8, canvasSize.width - 92)), top: Math.max(4, editor.top - 12), width: 88 }}
           autoFocus
         />
       )}
 
-      <div className="px-3 py-2 text-xs border-t bg-white flex items-center gap-3 flex-wrap">
+      <div className="view-tools">
         <div className="flex items-center gap-2">
           <label className="inline-flex items-center gap-1">
-            <input type="checkbox" checked={gridShow} onChange={(e) => { setGridShow(e.target.checked); setTick(t=>t+1); }} />
+            <input type="checkbox" checked={gridShow} onChange={e => setGridShow(e.target.checked)} />
             <span>Grid</span>
           </label>
           <label className="inline-flex items-center gap-1">
@@ -483,12 +455,11 @@ export default function CanvasView({
             <span>Snap</span>
           </label>
         </div>
-        <div className="flex items-center gap-1">
-          <span>Spacing</span>
+        <label>Spacing
           <select
             value={String(gridSize)}
-            onChange={(e) => { setGridSize(parseFloat(e.target.value)); setTick(t=>t+1); }}
-            className="border rounded-md px-1 py-[2px]"
+            onChange={e => setGridSize(Number(e.target.value))}
+            className="rounded-md border border-slate-300 px-1 py-1"
           >
             <option value="0.5">0.5</option>
             <option value="0.25">0.25</option>
@@ -496,10 +467,11 @@ export default function CanvasView({
             <option value="0.05">0.05</option>
             <option value="0.01">0.01</option>
           </select>
-        </div>
+        </label>
         <label><input type="checkbox" checked={showLabels} onChange={e => setShowLabels(e.target.checked)} /> Labels</label>
-        <details className="ml-auto"><summary>Shortcuts</summary><p>
-          Click to select (Shift+click adds/removes). Drag any selected atom to move the group. Delete/Backspace removes. Ctrl/⌘+C / Ctrl/⌘+V duplicates. Double-click a <code>k=</code> to edit.
+        {children}
+        <details><summary>Shortcuts</summary><p>
+          Shift+click or tap to select multiple atoms. Drag to move the selection. Ctrl/⌘+B connects two atoms. Delete removes the selection. Ctrl/⌘+C and Ctrl/⌘+V duplicate it. Double-click a bond midpoint to edit its stiffness.
         </p></details>
       </div>
     </div>

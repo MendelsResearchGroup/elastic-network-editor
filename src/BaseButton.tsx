@@ -7,23 +7,23 @@ export function BaseButton({
   variant?: "default" | "primary" | "ghost" | "danger" | "success";
 }) {
   const base =
-    "px-3 py-1.5 rounded-lg text-sm font-medium transition-colors duration-150 cursor-pointer select-none focus:outline-none";
+    "inline-flex items-center justify-center gap-1.5 px-3 min-h-9 rounded-lg text-sm font-semibold transition-colors cursor-pointer select-none whitespace-nowrap";
 
   const variants: Record<string, string> = {
     default:
       "bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700",
     primary:
-      "bg-slate-900 text-white hover:bg-slate-800 active:bg-slate-700 border border-slate-900",
+      "bg-slate-800 text-white hover:bg-slate-700 active:bg-slate-900",
     ghost:
-      "bg-transparent text-slate-700 hover:bg-slate-100 border border-slate-300 active:bg-slate-200",
+      "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 active:bg-slate-100",
     success:
-      "bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 border border-emerald-700",
+      "bg-teal-700 text-white hover:bg-teal-800 active:bg-teal-900",
     danger:
       "bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 border border-rose-700",
   };
 
   const disabledClasses =
-    "opacity-60 cursor-not-allowed pointer-events-none hover:none active:none";
+    "opacity-50 cursor-not-allowed";
 
   return (
     <button

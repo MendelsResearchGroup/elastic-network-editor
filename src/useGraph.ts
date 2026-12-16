@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Atom, Bond, Graph } from "./model";
 import { parseLmp } from "./parse";
-import { workspaceGraph } from "./workspaceGraph";
+import { bondEndpoints, workspaceGraph } from "./workspaceGraph";
 
 const STORAGE_KEY = "graph-state-v1";
 
@@ -28,7 +28,10 @@ export function useGraph(starter: Graph, example?: Graph) {
   const [past, setPast] = useState<Graph[]>([]);
   const [future, setFuture] = useState<Graph[]>([]);
 
-  const [selected, setSelected] = useState<number | null>(present === starter ? null : saved?.selected ?? null);
+  const [selection, setSelected] = useState(() =>
+    new Set(present !== starter && saved?.selected != null ? [saved.selected] : []));
+  const selected = useMemo(() =>
+    new Set(present.atoms.filter(a => selection.has(a.id)).map(a => a.id)), [present.atoms, selection]);
   const [zoomPercent, setZoomPercent] = useState<number>(saved?.zoomPercent ?? 100);
 
   const commit = useCallback((updater: (g: Graph) => Graph) => {
@@ -71,11 +74,12 @@ export function useGraph(starter: Graph, example?: Graph) {
     ...g, atoms: g.atoms.filter(a => a.id !== id),
     bonds: g.bonds.filter(b => b.i !== id && b.j !== id),
   }));
-  const addBond = () => commit(g => {
-    if (g.atoms.length < 2) return g;
-    const [i, j] = [g.atoms[0].id, g.atoms[1].id];
-    return { ...g, atoms: g.atoms, bonds: [...g.bonds, { id: nextBondId(g.bonds), i, j, k: 1 }] };
-  });
+  const endpoints = bondEndpoints(present, selected);
+  const addBond = () => {
+    if (endpoints) commit(g => ({
+      ...g, bonds: [...g.bonds, { id: nextBondId(g.bonds), ...endpoints, k: 1 }],
+    }));
+  };
 
   const loadFromString = (text: string) => {
     const parsed = parseLmp(text);
@@ -137,20 +141,6 @@ export function useGraph(starter: Graph, example?: Graph) {
     return m + 1;
   }
 
-  const addBondBetween = useCallback((i: number, j: number, k = 1) => {
-    if (i === j) return; // ignore self-bond
-    commit(g => {
-      const already = g.bonds.some(b =>
-        (b.i === i && b.j === j) || (b.i === j && b.j === i)
-      );
-      if (already) return g;
-      return {
-        ...g, atoms: g.atoms,
-        bonds: [...g.bonds, { id: nextBondId(g.bonds), i, j, k }],
-      };
-    });
-  }, [commit]);
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
@@ -167,7 +157,7 @@ export function useGraph(starter: Graph, example?: Graph) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         ...present,
-        selected,
+        selected: selected.size === 1 ? [...selected][0] : null,
         zoomPercent,
       }));
     } catch { /* Storage may be disabled or full. */ }
@@ -184,6 +174,6 @@ export function useGraph(starter: Graph, example?: Graph) {
     scale,
 
     addAtom, removeAtom, addBond, removeBond, clearAtoms, clearBonds, removeByIds,
-    undo, redo, canUndo, canRedo, addBondBetween, loadFromString, appendSelection
+    undo, redo, canUndo, canRedo, canAddBond: !!endpoints, loadFromString, appendSelection
   };
 }

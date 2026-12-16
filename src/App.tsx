@@ -46,9 +46,9 @@ function AtomTable({
   onRemove: (id: number) => void;
 }) {
   const fields: FieldSpec<Atom>[] = [
-    { key: "id", label: "id", readOnly: true, widthClass: "w-16" },
-    { key: "x", label: "x", kind: "number", widthClass: "w-24" },
-    { key: "y", label: "y", kind: "number", widthClass: "w-24" },
+    { key: "id", label: "id", readOnly: true },
+    { key: "x", label: "x", kind: "number" },
+    { key: "y", label: "y", kind: "number" },
   ];
   return (
     <EditableList
@@ -71,10 +71,10 @@ function BondTable({
   onRemove: (id: number) => void;
 }) {
   const fields: FieldSpec<Bond>[] = [
-    { key: "id", label: "id", readOnly: true, widthClass: "w-16" },
-    { key: "i", label: "i", kind: "number", widthClass: "w-20" },
-    { key: "j", label: "j", kind: "number", widthClass: "w-20" },
-    { key: "k", label: "k", kind: "number", widthClass: "w-24" },
+    { key: "id", label: "id", readOnly: true },
+    { key: "i", label: "i", kind: "number" },
+    { key: "j", label: "j", kind: "number" },
+    { key: "k", label: "k", kind: "number" },
   ];
   return (
     <EditableList
@@ -127,6 +127,7 @@ function LammpsPreview({ text }: { text: string }) {
       </div>
       <textarea
         className="flex-1 w-full resize-none font-mono text-xs border rounded p-2 bg-slate-50"
+        aria-label="LAMMPS data preview"
         value={text}
         readOnly
       />
@@ -152,7 +153,7 @@ export default function App() {
     setSelected,
     removeByIds,
     selected,
-    addBondBetween,
+    canAddBond,
     loadFromString,
     appendSelection,
   } = useGraph(starter, exampleGraph);
@@ -178,7 +179,7 @@ export default function App() {
     try {
       loadFromString(await f.text());
       setImportError("");
-      setSelected(null);
+      setSelected(new Set());
       setLoadedFile(version => version + 1);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : String(error));
@@ -190,7 +191,16 @@ export default function App() {
   return (
     <main className="studio">
       <header className="masthead">
-        <h1><span className="network-mark" aria-hidden="true">◇</span> Elastic Network Editor</h1>
+        <h1>
+          <svg className="network-mark" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M8 13 22 7l6 15-14 6ZM8 13l20 9M22 7l-8 21" fill="none" stroke="#adf4e8" strokeWidth="1.6"/>
+            <g fill="white">
+              <circle cx="8" cy="13" r="3"/><circle cx="22" cy="7" r="3"/>
+              <circle cx="28" cy="22" r="3"/><circle cx="14" cy="28" r="3"/>
+            </g>
+          </svg>
+          Elastic Network Editor
+        </h1>
         <details className="example-menu">
           <summary>Examples</summary>
           <nav aria-label="Network examples">{examples.map(item =>
@@ -200,19 +210,34 @@ export default function App() {
       </header>
       <section className="workbench">
         <div className="toolstrip">
-          {showSim ? <BaseButton variant="ghost" onClick={() => setShowSim(false)}>← Edit network</BaseButton> : <>
+          {showSim ? <BaseButton variant="ghost" onClick={() => setShowSim(false)}>← Edit network</BaseButton> : <div className="edit-tools">
             <BaseButton variant="primary" onClick={addAtom}>+ Atom</BaseButton>
-            <BaseButton variant="primary" onClick={addBond}>+ Bond</BaseButton>
-            <BaseButton variant="ghost" disabled={!canUndo} onClick={undo}>Undo</BaseButton>
-            <BaseButton variant="ghost" disabled={!canRedo} onClick={redo}>Redo</BaseButton>
-            <BaseButton variant="ghost" onClick={onPickFile}>Load .lmp</BaseButton>
+            <BaseButton variant="primary" onClick={addBond} disabled={!canAddBond}>+ Bond</BaseButton>
+            <BaseButton variant="ghost" disabled={!canUndo} onClick={undo} aria-label="Undo" title="Undo (Ctrl/⌘+Z)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v3"/></svg>
+            </BaseButton>
+            <BaseButton variant="ghost" disabled={!canRedo} onClick={redo} aria-label="Redo" title="Redo (Ctrl/⌘+Shift+Z)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0-6 6v3"/></svg>
+            </BaseButton>
+            <BaseButton variant="ghost" onClick={onPickFile}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5h7l3 3h8v4M3 19h16l3-7H6Z"/></svg>
+              Load .lmp
+            </BaseButton>
             <input ref={fileRef} type="file" accept=".lmp,.data,.txt" hidden onChange={onLoadFile} />
-          </>}
+          </div>}
+          {!showSim && <div className="selection-hint" role="status">
+            {canAddBond ? "Use + Bond to connect the pair" :
+              selected.size === 2 || atoms.length === 2 ? "These atoms are already bonded" :
+              "Shift+click or tap two atoms to bond"}
+          </div>}
           <div className="run-tools">
             <select aria-label="Simulation script" value={simulationScriptId} onChange={e => setSimulationScriptId(e.target.value as typeof simulationScriptId)}>
               {SIMULATION_SCRIPTS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
-            {!showSim && <BaseButton variant="success" disabled={!lmp} onClick={() => setShowSim(true)}>▶ Simulate</BaseButton>}
+            {!showSim && <BaseButton variant="success" disabled={!lmp} onClick={() => setShowSim(true)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4v16l14-8Z"/></svg>
+              Simulate
+            </BaseButton>}
           </div>
         </div>
         {importError && <p role="alert">{importError}</p>}
@@ -221,7 +246,7 @@ export default function App() {
             key={loadedFile}
             model={model}
             appendSelection={appendSelection}
-            addBondBetween={addBondBetween}
+            addBond={addBond}
             atoms={atoms}
             bonds={bonds}
             scale={scale}
@@ -230,16 +255,21 @@ export default function App() {
             setAtoms={setAtoms}
             setBonds={setBonds}
             removeByIds={removeByIds}
-          />
+          >
+            <label className="zoom">Zoom
+              <input type="range" min={50} max={250} value={zoomPercent} onChange={e => setZoomPercent(Number(e.target.value))} />
+              <span>{zoomPercent}%</span>
+            </label>
+          </CanvasView>
         </div>}
         {showSim && lmp && <Simulation key={simulationScript.id} network={lmp} script={simulationScript} isOpen />}
-        {!showSim && <footer className="canvas-footer">
-          <span>{atoms.length} atoms · {bonds.length} bonds</span>
-          <label>Zoom <input type="range" min={50} max={250} value={zoomPercent} onChange={e => setZoomPercent(Number(e.target.value))} /> {zoomPercent}%</label>
-        </footer>}
       </section>
       <details className="network-details">
-        <summary>Network data</summary>
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>
+          Network data
+          <span>{atoms.length} atoms · {bonds.length} bonds</span>
+        </summary>
         <div className="data-panels">
           <LammpsPreview text={lmp} />
           <AtomTable rows={atoms} onChange={setAtoms} onRemove={removeAtom} />

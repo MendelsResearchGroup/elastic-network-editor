@@ -27,7 +27,7 @@ export function EditableList<T extends { id: number }>({
   maxHeight = 300,
   dense = true,
 }: TableProps<T>) {
-  const cellPad = dense ? "px-2 py-1" : "px-3 py-2";
+  const cellPad = dense ? "px-1.5 py-1" : "px-3 py-2";
 
   const keyFor = (rowId: number, k: keyof T) => `${rowId}:${String(k)}`;
 
@@ -91,11 +91,11 @@ export function EditableList<T extends { id: number }>({
         <div
           className="grid text-sm"
           style={{
-            gridTemplateColumns: `repeat(${fields.length + 1}, minmax(0,1fr))`,
+            gridTemplateColumns: `minmax(36px, max-content) repeat(${fields.length - 1}, minmax(66px,1fr)) 44px`,
           }}
         >
           {/* Header */}
-          <div className="contents sticky top-0 z-10 bg-slate-50/90 backdrop-blur border-b text-slate-600 font-semibold">
+          <div className="contents text-slate-600 font-semibold [&>div]:sticky [&>div]:top-0 [&>div]:bg-slate-50 [&>div]:z-10">
             {fields.map((f) => (
               <div key={String(f.key)} className={`${cellPad} ${f.widthClass ?? ""}`}>
                 {f.label}
@@ -110,7 +110,7 @@ export function EditableList<T extends { id: number }>({
             rows.map((row, idx) => (
               <div
                 key={row.id}
-                className="contents even:bg-slate-50 hover:bg-slate-100"
+                className="contents hover:[&>div]:bg-slate-50"
               >
                 {fields.map((spec) => {
                   const val = getDisplay(row, spec.key);
@@ -126,7 +126,7 @@ export function EditableList<T extends { id: number }>({
                     return (
                       <div key={String(spec.key)} className={`${cellPad} ${spec.widthClass ?? ""}`}>
                         <input
-                          type="text"
+                          type="text" aria-label={`${title} ${row.id} ${spec.label}`}
                           inputMode="decimal"
                           className={cls}
                           value={val}
@@ -144,7 +144,7 @@ export function EditableList<T extends { id: number }>({
                   return (
                     <div key={String(spec.key)} className={`${cellPad} ${spec.widthClass ?? ""}`}>
                       <input
-                        type="text"
+                        type="text" aria-label={`${title} ${row.id} ${spec.label}`}
                         className={cls}
                         value={val}
                         onChange={(e) => setDraft(row.id, spec.key, e.target.value)}
@@ -155,9 +155,9 @@ export function EditableList<T extends { id: number }>({
                 })}
                 <div className={`${cellPad} text-right`}>
                   <button
-                    className="inline-flex items-center rounded-md border px-2 py-1 text-xs text-red-600 hover:bg-red-50"
+                    className="inline-flex items-center rounded-md px-2 py-1 text-sm text-slate-500 hover:text-red-700 hover:bg-red-50"
                     onClick={() => onRemove(row.id)}
-                    aria-label={`Remove row ${row.id}`}
+                    aria-label={`Remove ${title} row ${row.id}`}
                     title="Remove"
                   >
                     ✕ 

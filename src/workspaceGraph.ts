@@ -63,3 +63,22 @@ export function workspaceGraph(starter: Graph, saved: Partial<Graph> | null): Gr
       JSON.stringify(bonds) === JSON.stringify(previousStarter.bonds)) return starter;
   return { atoms, bonds, model };
 }
+
+export function bondEndpoints({ atoms, bonds }: Graph, selected: Set<number>) {
+  const ids = atoms.filter(a => selected.has(a.id) || atoms.length === 2).map(a => a.id);
+  if (ids.length !== 2) return null;
+  const [i, j] = ids;
+  return bonds.some(b => (b.i === i && b.j === j) || (b.i === j && b.j === i))
+    ? null : { i, j };
+}
+
+// Use the original drag positions so small movements accumulate between grid lines.
+export function moveAtoms(atoms: Graph["atoms"], ids: Set<number>, anchor: number,
+  dx: number, dy: number, spacing: number) {
+  const start = atoms.find(a => a.id === anchor)!;
+  const offset = (value: number, delta: number) =>
+    spacing ? Math.round((value + delta) / spacing) * spacing - value : delta;
+  const x = offset(start.x, dx), y = offset(start.y, dy);
+  if (!x && !y) return atoms;
+  return atoms.map(a => ids.has(a.id) ? { ...a, x: a.x + x, y: a.y + y } : a);
+}
