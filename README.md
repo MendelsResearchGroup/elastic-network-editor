@@ -6,6 +6,7 @@
 
 | Example | What to investigate |
 | --- | --- |
+| [Re-entrant honeycomb](examples/reentrant-honeycomb/README.md) | [Adjust the largest empty angle](https://mendelsresearchgroup.github.io/elastic-network-editor/?example=reentrant-honeycomb) and compare Poisson ratios from 39 compression runs. |
 | [Rotating squares](examples/rotating-squares/README.md) | Measure the Poisson ratio under horizontal compression. |
 | [Negative thermal expansion](examples/negative-thermal-expansion/README.md) | Compare the mean area at two temperatures. |
 | [Spring stiffness](examples/soft-spring-network/README.md) | Change four springs and measure how a diamond motif deforms. |
@@ -18,6 +19,7 @@
    - Drag a selected atom to move the group. Undo restores the entire move.
    - Toggle the grid and snapping controls at the bottom of the canvas and adjust spacing to keep geometries tidy.
    - Double-click a bond midpoint or edit the tables under _Network data_ to change individual spring constants.
+   - Turn on _Angle map_ and select or drag a node. Amber sectors show where all bonds lie on one side, leaving a gap greater than 180°. The map counts nodes with at least three distinct neighbors. It follows the visible bonds across rectangular periodic cells. Use a compression run to determine the response of the whole network.
 
 2. **Import existing geometries**
    - Choose _Load .lmp_ and pick a LAMMPS data file (see `public/minimal_network.lmp` for the expected format).

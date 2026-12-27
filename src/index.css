@@ -11,6 +11,8 @@
 .view-tools > div, summary { display: flex; align-items: center; gap: 8px; }
 .masthead { justify-content: space-between; padding: 18px 0; }
 .masthead h1 { gap: 11px; font-size: clamp(18px, 2vw, 24px); font-weight: 650; letter-spacing: -.035em; }
+.masthead button { margin-left: auto; }
+.masthead button[aria-pressed="true"] { color: #075e59; background: #d9f4ee; border-color: #75c6b8; }
 .network-mark { width: 38px; flex-shrink: 0; background: #097770; border-radius: 11px; padding: 3px; }
 .studio :is(button,summary) svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 summary, select, input[type="range"], .view-tools label, input[type="checkbox"] { cursor: pointer; }
@@ -45,6 +47,23 @@ summary:hover { color: #00756e; }
 .run-tools select { min-width: 0; }
 .run-tools button { padding-inline: 16px; }
 .stage canvas { display: block; width: 100%; height: clamp(300px, 62vh, 680px); background: #f9fbfd; }
+.angle-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+.angle-layout > div:first-child { min-height: clamp(560px, 62vh, 680px); }
+.angle-layout canvas { position: absolute; height: 100%; }
+.angle-layout .view-tools { grid-column: 1 / -1; }
+.angle-panel {
+  padding: 18px 20px; border-left: 1px solid #dbe4ec; color: #435e74;
+  font-size: 13px; line-height: 1.45; font-variant-numeric: tabular-nums;
+}
+.angle-panel h2, .angle-row b { font-size: 15px; color: #1c3146; font-weight: 650; }
+.angle-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.angle-panel strong { font-size: 23px; line-height: 1.25; letter-spacing: -.025em; }
+.angle-panel .angle-count { border-radius: 6px; background: #fff1d9; padding: 4px 9px; color: #914407; font-size: 14px; }
+.angle-panel > section + section { margin-top: 14px; border-top: 1px solid #dbe4ec; padding-top: 14px; }
+.angle-panel a { font-weight: 600; color: #056963; text-decoration: underline; text-underline-offset: 3px; }
+.angle-panel > a { display: inline-block; margin-top: 14px; }
+.honeycomb input { display: block; width: 100%; height: 30px; margin: 2px 0 10px; }
+.sweep { display: block; width: 100%; margin: 8px 0; font-size: 11px; fill: #435e74; }
 .selection-hint { margin-left: 10px; font-size: 13px; color: #4b647a; }
 .view-tools {
   padding: 10px 16px; gap: 20px; flex-wrap: wrap; color: #334d64;
@@ -75,7 +94,7 @@ summary:hover { color: #00756e; }
 .analysis-details section { border-radius: 10px; border-color: #d5dfe7; }
 [role="alert"] { padding: 10px 14px; color: #9f1239; background: #fff1f2; overflow-wrap: anywhere; }
 .studio :focus-visible { outline: 2px solid #00887e; outline-offset: 2px; }
-.stage > div:focus-visible { outline-offset: -2px; }
+.stage .relative:focus-visible { outline-offset: -2px; }
 @media (max-width: 1040px) {
   .selection-hint { order: 1; flex-basis: 100%; margin: 0; }
 }
@@ -88,13 +107,20 @@ summary:hover { color: #00756e; }
   .view-tools details { margin-left: auto; }
 }
 @media (max-width: 740px) {
+  .angle-layout { display: block; }
+  .angle-layout > div:first-child { min-height: 0; }
+  .stage .angle-layout canvas { position: static; height: clamp(260px, 39svh, 400px); }
+  .angle-panel { padding: 14px 16px; border-left: 0; border-top: 1px solid #dbe4ec; }
+  .angle-panel .sweep { max-width: 360px; margin-inline: auto; }
   .edit-tools, .edit-tools ~ .run-tools { flex: 1 1 100%; }
   .edit-tools button:last-of-type { margin-left: auto; }
   .run-tools select { flex: 1; }
 }
 @media (max-width: 560px) {
   .studio { padding-inline: 8px; }
-  .masthead { padding: 14px 2px; }
+  .masthead { padding: 12px 2px; flex-wrap: wrap; }
+  .masthead:has(button) h1 { flex-basis: 100%; }
+  .masthead button { margin-left: 0; font-size: 13px; padding-inline: 8px; }
   .masthead h1 { font-size: clamp(15px, 4.7vw, 18px); gap: 7px; }
   .network-mark { width: 30px; border-radius: 8px; }
   .example-menu summary, .toolstrip select, .toolstrip button, .playback button { font-size: 13px; padding-inline: 8px; }

@@ -3,6 +3,9 @@ import { EditableList, type FieldSpec } from "./EditableList";
 import type { Atom, Bond } from "./model";
 import rotatingSquares from "../examples/rotating-squares/rotating-squares.lmp?raw";
 import thermalLattice from "../examples/negative-thermal-expansion/lattice.lmp?raw";
+import sweepCsv from "../examples/reentrant-honeycomb/sweep.csv?raw";
+import { honeycombSweep } from "./honeycomb";
+import { HoneycombStudy } from "./HoneycombStudy";
 import { parseLmp, generateLmp } from "./parse";
 import CanvasView from "./CanvasView";
 import { useGraph } from "./useGraph";
@@ -10,11 +13,15 @@ import Simulation from "./Simulation";
 import { BaseButton } from "./BaseButton";
 import { copyText } from "./clipboard";
 
+const sweep = honeycombSweep(sweepCsv);
+const defaultHoneycomb = sweep.find(point => point.gap === 220)!;
 const examples = [
+  { id: "reentrant-honeycomb", name: "Re-entrant honeycomb", input: defaultHoneycomb.input, script: "auxetic-compress" },
   { id: "rotating-squares", name: "Rotating squares", input: rotatingSquares, script: "auxetic-compress" },
   { id: "negative-thermal-expansion", name: "Negative thermal expansion", input: thermalLattice, script: "nte" },
 ] as const;
 const example = examples.find(item => item.id === new URLSearchParams(location.search).get("example"));
+const isStudy = example?.id === "reentrant-honeycomb";
 const starter = parseLmp(rotatingSquares);
 const exampleGraph = example?.id === "rotating-squares" ? starter : example && parseLmp(example.input);
 
@@ -158,13 +165,16 @@ export default function App() {
     appendSelection,
   } = useGraph(starter, exampleGraph);
 
-  const [zoomPercent, setZoomPercent] = useState(example ? 100 : 200);
-  const [showSim, setShowSim] = useState(Boolean(example));
+  const [zoomPercent, setZoomPercent] = useState(example && !isStudy ? 100 : 200);
+  const [showSim, setShowSim] = useState(Boolean(example) && !isStudy);
+  const [showAngles, setShowAngles] = useState(isStudy);
   const [simulationScriptId, setSimulationScriptId] =
     useState<typeof SIMULATION_SCRIPTS[number]["id"]>(example?.script ?? "auxetic-compress");
   const scale = zoomPercent / 100;
 
   const lmp = useMemo(() => generateLmp(atoms, bonds, model), [atoms, bonds, model]);
+  // Only show reference measurements for the exact input used for the run.
+  const preset = isStudy ? sweep.find(point => point.input === lmp) : undefined;
   const simulationScript =
     SIMULATION_SCRIPTS.find((s) => s.id === simulationScriptId) ?? SIMULATION_SCRIPTS[0];
 
@@ -201,6 +211,10 @@ export default function App() {
           </svg>
           Elastic Network Editor
         </h1>
+        {!showSim && <BaseButton aria-pressed={showAngles} onClick={() => setShowAngles(!showAngles)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5 4 19h17M12 12a10 10 0 0 1 3 7"/></svg>
+          Angle map
+        </BaseButton>}
         <details className="example-menu">
           <summary>Examples</summary>
           <nav aria-label="Network examples">{examples.map(item =>
@@ -226,10 +240,13 @@ export default function App() {
             <input ref={fileRef} type="file" accept=".lmp,.data,.txt" hidden onChange={onLoadFile} />
           </div>}
           {!showSim && <div className="selection-hint" role="status">
-            {canAddBond ? "Use + Bond to connect the pair" :
+            {showAngles && selected.size < 2 ? "Select or drag an atom to inspect its gap" :
+              canAddBond ? "Use + Bond to connect the pair" :
               selected.size === 2 || atoms.length === 2 ? "These atoms are already bonded" :
               "Shift+click or tap two atoms to bond"}
           </div>}
+          {showSim && preset && simulationScriptId === "auxetic-compress" &&
+            <p className="text-sm text-slate-600">{preset.gap}° honeycomb · Reference mean ν {preset.mean.toFixed(4)} at 3% compression</p>}
           <div className="run-tools">
             <select aria-label="Simulation script" value={simulationScriptId} onChange={e => setSimulationScriptId(e.target.value as typeof simulationScriptId)}>
               {SIMULATION_SCRIPTS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
@@ -244,6 +261,13 @@ export default function App() {
         {!showSim && <div className="stage">
           <CanvasView
             key={loadedFile}
+            showAngles={showAngles}
+            study={isStudy && <HoneycombStudy sweep={sweep} preset={preset}
+              onChange={point => {
+                loadFromString(point.input);
+                setSelected(new Set());
+                setImportError("");
+              }} />}
             model={model}
             appendSelection={appendSelection}
             addBond={addBond}

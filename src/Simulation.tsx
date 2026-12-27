@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { measurementsCsv } from "./measurements";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { useLammps } from "./useLammps";
+import { simulationView } from "./utils";
 import type { SimulationScriptSpec, StepFrame } from "./useLammps";
 import { BaseButton } from "./BaseButton";
 import {
@@ -26,7 +27,7 @@ type Frame = {
 type Canvas2DState = {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
-  bounds?: { minX: number; maxX: number; minY: number; maxY: number };
+  bounds?: ReturnType<typeof simulationView>;
   dpr: number;
 };
 
@@ -352,19 +353,14 @@ export default function Simulation({
       const height = width;
       if (three.current) {
         three.current.r.setSize(width, height, false);
-        const aspect = width / height || 1;
-        const half = viewSize / 2;
-        three.current.cam.left = -half * aspect;
-        three.current.cam.right = half * aspect;
-        three.current.cam.top = half;
-        three.current.cam.bottom = -half;
-        three.current.cam.updateProjectionMatrix();
       }
       if (canvas2d.current) {
         const dpr = Math.max(1, window.devicePixelRatio || 1);
         canvas2d.current.dpr = dpr;
         canvas2d.current.canvas.width = Math.max(1, Math.floor(width * dpr));
         canvas2d.current.canvas.height = Math.max(1, Math.floor(height * dpr));
+        const frame = frames.current[frameIdx.current];
+        if (frame) drawFallback2D(frame.pos, frame.bondsPacked, frame.bondCount, frame.boxOutline);
       }
     };
 
@@ -414,37 +410,6 @@ export default function Simulation({
     atoms.computeBoundingSphere();
   };
 
-  const fitCameraToPositions = (pos: Float32Array) => {
-    if (!three.current || pos.length < 3) return;
-    const { cam } = three.current;
-    let minX = Number.POSITIVE_INFINITY;
-    let maxX = Number.NEGATIVE_INFINITY;
-    let minY = Number.POSITIVE_INFINITY;
-    let maxY = Number.NEGATIVE_INFINITY;
-    for (let i = 0; i < pos.length; i += 3) {
-      const x = pos[i];
-      const y = pos[i + 1];
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-    }
-    if (!Number.isFinite(minX) || !Number.isFinite(maxX) || !Number.isFinite(minY) || !Number.isFinite(maxY)) return;
-    const width = Math.max(1e-3, maxX - minX);
-    const height = Math.max(1e-3, maxY - minY);
-    const pad = 1.25;
-    const cx = 0.5 * (minX + maxX);
-    const cy = 0.5 * (minY + maxY);
-    const halfY = 0.5 * height * pad;
-    const aspect = (cam.right - cam.left) / Math.max(1e-6, cam.top - cam.bottom);
-    const halfX = Math.max(0.5 * width * pad, halfY * aspect);
-    cam.left = cx - halfX;
-    cam.right = cx + halfX;
-    cam.top = cy + halfY;
-    cam.bottom = cy - halfY;
-    cam.updateProjectionMatrix();
-  };
-
   const drawBondsPacked = (packed: Float32Array, count: number) => {
     if (!three.current) return;
     const { bonds } = three.current;
@@ -471,39 +436,12 @@ export default function Simulation({
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, width, height);
 
-    let minX = Number.POSITIVE_INFINITY;
-    let maxX = Number.NEGATIVE_INFINITY;
-    let minY = Number.POSITIVE_INFINITY;
-    let maxY = Number.NEGATIVE_INFINITY;
-
-    const scan = (arr: Float32Array) => {
-      for (let i = 0; i + 1 < arr.length; i += 3) {
-        const x = arr[i];
-        const y = arr[i + 1];
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    };
-
-    if (fallback.bounds) {
-      ({ minX, maxX, minY, maxY } = fallback.bounds);
-    } else {
-      scan(pos);
-      scan(boxOutline);
-      if (!Number.isFinite(minX) || !Number.isFinite(minY)) return;
-      fallback.bounds = { minX, maxX, minY, maxY };
-    }
-
-    const pad = 20;
-    const rangeX = Math.max(1e-6, maxX - minX);
-    const rangeY = Math.max(1e-6, maxY - minY);
-    const scale = Math.min((width - 2 * pad) / rangeX, (height - 2 * pad) / rangeY);
-    const offsetX = (width - scale * rangeX) * 0.5 - minX * scale;
-    const offsetY = (height - scale * rangeY) * 0.5 + maxY * scale;
-    const sx = (x: number) => x * scale + offsetX;
-    const sy = (y: number) => offsetY - y * scale;
+    if (!pos.length) return;
+    fallback.bounds ??= simulationView(pos, boxOutline);
+    const { x: cx, y: cy, span } = fallback.bounds;
+    const scale = (Math.min(width, height) - 40) / span;
+    const sx = (x: number) => width / 2 + (x - cx) * scale;
+    const sy = (y: number) => height / 2 - (y - cy) * scale;
 
     if (boxOutline.length >= 12) {
       ctx.beginPath();
@@ -624,11 +562,6 @@ export default function Simulation({
     lastStep.current = stepFrame.step;
     if (!stepFrame.positions.length) return;
 
-    if (three.current && !hasFramedView.current) {
-      fitCameraToPositions(stepFrame.positions);
-      hasFramedView.current = true;
-    }
-
     const bondsView: BondsView = {
       count: stepFrame.bondCount,
       p1: stepFrame.p1,
@@ -636,6 +569,17 @@ export default function Simulation({
     };
     const bondsPacked = stepFrame.bondCount ? packBonds(bondsView) : new Float32Array(0);
     const boxCorners = buildBoxCorners(stepFrame.matrix, stepFrame.origin);
+    if (three.current && !hasFramedView.current) {
+      const { cam } = three.current;
+      const { x, y, span } = simulationView(stepFrame.positions, boxCorners);
+      const half = 0.5 * span * 1.25;
+      cam.left = x - half;
+      cam.right = x + half;
+      cam.top = y + half;
+      cam.bottom = y - half;
+      cam.updateProjectionMatrix();
+      hasFramedView.current = true;
+    }
     const boxOutline = boxCorners.length ? Float32Array.from(boxCorners) : new Float32Array(0);
     const boxSurface = boxCorners.length ? Float32Array.from(boxCorners) : new Float32Array(0);
 

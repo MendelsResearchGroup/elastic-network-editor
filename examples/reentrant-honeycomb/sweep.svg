@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 472" width="940" height="472"
+  font-family="Arial,sans-serif" font-size="17" fill="#1c3146">
+  <title>Poisson ratio of a periodic honeycomb under 3% horizontal compression</title>
+  <rect width="940" height="472" fill="white"/>
+  <text x="32" y="40" font-weight="bold" font-size="26">How does a honeycomb respond as its ribs fold inward?</text>
+  <text x="32" y="70" fill="#435e74">LAMMPS · 3% compression along x · zero target pressure along y · 3 seeds per geometry</text>
+  <text x="84" y="108" font-weight="bold">Mean secant Poisson ratio, ν</text>
+  <rect x="348" y="124" width="264" height="260" fill="#fff6e6"/>
+  <path d="M348 124V384" stroke="#a86a2a" stroke-dasharray="4 4"/>
+  <path d="M84 384H612" stroke="#d0dce4"/>
+    <text text-anchor="end" x="70" y="390">−1.5</text>
+  <path d="M84 332H612" stroke="#d0dce4"/>
+    <text text-anchor="end" x="70" y="338">−1</text>
+  <path d="M84 280H612" stroke="#d0dce4"/>
+    <text text-anchor="end" x="70" y="286">−0.5</text>
+  <path d="M84 228H612" stroke="#617488"/>
+    <text text-anchor="end" x="70" y="234">0</text>
+  <path d="M84 176H612" stroke="#d0dce4"/>
+    <text text-anchor="end" x="70" y="182">0.5</text>
+  <path d="M84 124H612" stroke="#d0dce4"/>
+    <text text-anchor="end" x="70" y="130">1</text>
+  <text text-anchor="middle" x="84" y="410">120°</text>
+  <text text-anchor="middle" x="172" y="410">140°</text>
+  <text text-anchor="middle" x="260" y="410">160°</text>
+  <text text-anchor="middle" x="348" y="410">180°</text>
+  <text text-anchor="middle" x="436" y="410">200°</text>
+  <text text-anchor="middle" x="524" y="410">220°</text>
+  <text text-anchor="middle" x="612" y="410">240°</text>
+  <polyline points="84,174.75523142390287 128,163.51279327584206 172,152.29028506474305 216,143.4926140755232 260,143.85882919334313 304,167.2760957225342 348,228.01579577113438 392,296.119268278013 436,334.17868598150045 480.00000000000006,347.68129131768626 524,348.4110850300799 568,342.9249219796718 612,334.3967599120547" stroke="#334f6b" stroke-width="2.5" fill="none"/>
+  <circle cx="84" cy="174.75523142390287" r="6" stroke="white" stroke-width="1.5" fill="#087d76"/>
+  <circle cx="128" cy="163.51279327584206" r="6" stroke="white" stroke-width="1.5" fill="#087d76"/>
+  <circle cx="172" cy="152.29028506474305" r="6" stroke="white" stroke-width="1.5" fill="#087d76"/>
+  <circle cx="216" cy="143.4926140755232" r="6" stroke="white" stroke-width="1.5" fill="#087d76"/>
+  <circle cx="260" cy="143.85882919334313" r="6" stroke="white" stroke-width="1.5" fill="#087d76"/>
+  <circle cx="304" cy="167.2760957225342" r="6" stroke="white" stroke-width="1.5" fill="#087d76"/>
+  <circle cx="348" cy="228.01579577113438" r="6" stroke="white" stroke-width="1.5" fill="#087d76"/>
+  <circle cx="392" cy="296.119268278013" r="6" stroke="white" stroke-width="1.5" fill="#b45309"/>
+  <circle cx="436" cy="334.17868598150045" r="6" stroke="white" stroke-width="1.5" fill="#b45309"/>
+  <circle cx="480.00000000000006" cy="347.68129131768626" r="6" stroke="white" stroke-width="1.5" fill="#b45309"/>
+  <circle cx="524" cy="348.4110850300799" r="6" stroke="white" stroke-width="1.5" fill="#b45309"/>
+  <circle cx="568" cy="342.9249219796718" r="6" stroke="white" stroke-width="1.5" fill="#b45309"/>
+  <circle cx="612" cy="334.3967599120547" r="6" stroke="white" stroke-width="1.5" fill="#b45309"/>
+  <text text-anchor="middle" x="348" y="449" font-weight="bold">Largest empty angle at each node</text>
+  <path d="M655 103V449" stroke="#d0dce4"/>
+  <g transform="translate(724 164)">
+    <path d="M0 -52.036664729747066V-36.036664729747066L31.00985648593498 -24.75V24.75L0 36.036664729747066L-31.00985648593498 24.75V-24.75L0 -36.036664729747066"
+      stroke="#334f6b" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
+    <path transform="translate(0 -36.036664729747066)" d="M0 0L15.035081932574535 5.472322293210699A16 16 0 0 1 -15.035081932574535 5.472322293210699Z"
+      stroke="#087d76" fill="#087d76" fill-opacity=".2" stroke-width="2"/>
+    <circle cy="-36.036664729747066" r="4" fill="#087d76"/>
+    <text x="62" y="-6" font-size="21" font-weight="bold">140°</text>
+    <text x="62" y="20" font-size="20" fill="#087d76">ν = 0.728</text>
+  </g>
+  <g transform="translate(724 282)">
+    <path d="M0 -40.75V-24.75L33 -24.75V24.75L0 24.75L-33 24.75V-24.75L0 -24.75"
+      stroke="#334f6b" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
+    <path transform="translate(0 -24.75)" d="M0 0L16 0A16 16 0 0 1 -16 0Z"
+      stroke="#087d76" fill="#087d76" fill-opacity=".2" stroke-width="2"/>
+    <circle cy="-24.75" r="4" fill="#087d76"/>
+    <text x="62" y="-6" font-size="21" font-weight="bold">180°</text>
+    <text x="62" y="20" font-size="20" fill="#087d76">ν ≈ 0</text>
+  </g>
+  <g transform="translate(724 395)">
+    <path d="M0 -29.463335270252934V-13.463335270252932L31.00985648593498 -24.75V24.75L0 13.463335270252932L-31.00985648593498 24.75V-24.75L0 -13.463335270252932"
+      stroke="#334f6b" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
+    <path transform="translate(0 -13.463335270252932)" d="M0 0L15.035081932574535 -5.472322293210699A16 16 0 1 1 -15.035081932574535 -5.472322293210699Z"
+      stroke="#b45309" fill="#b45309" fill-opacity=".2" stroke-width="2"/>
+    <circle cy="-13.463335270252932" r="4" fill="#b45309"/>
+    <text x="62" y="-6" font-size="21" font-weight="bold">220°</text>
+    <text x="62" y="20" font-size="20" fill="#b45309">ν = −1.158</text>
+  </g>
+</svg>

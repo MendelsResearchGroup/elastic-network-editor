@@ -32,5 +32,5 @@ list before editing app code.
 - Report checks that could not run; do not add unrelated test infrastructure.
 
 <!-- SPECKIT START -->
-See the [measurement export plan](specs/006-export-measurements/plan.md).
+See the [re-entrant angle study plan](specs/007-reentrant-angles/plan.md).
 <!-- SPECKIT END -->

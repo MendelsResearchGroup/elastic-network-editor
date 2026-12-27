@@ -2,11 +2,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { moveAtoms } from "./workspaceGraph";
 import type { Atom, Bond, ImportedModel } from "./model";
 import { orthogonalCell, periodicBondSegments } from "./periodicBonds";
+import { angleMap, type Sector } from "./angleMap";
+import { AngleReadout } from "./AngleReadout";
 
 type Fragment = { A: Atom[]; B: Bond[]; angles: ImportedModel["angles"] };
 
 type CanvasViewProps = {
   children: React.ReactNode;
+  showAngles: boolean;
+  study: React.ReactNode;
   model?: ImportedModel;
   appendSelection: (atoms: Atom[], bonds: Bond[], angles: ImportedModel["angles"]) => void;
   atoms: Atom[];
@@ -22,6 +26,8 @@ type CanvasViewProps = {
 
 export default function CanvasView({
   children,
+  showAngles,
+  study,
   atoms: savedAtoms,
   bonds,
   scale,
@@ -42,31 +48,40 @@ export default function CanvasView({
     moved: boolean;
     ids: Set<number>;
   } | null>(null);
-  const [preview, setPreview] = useState<Atom[] | null>(null);
-  const atoms = preview ?? savedAtoms;
+  const [preview, setPreview] = useState<{ atoms: Atom[]; id: number } | null>(null);
+  const atoms = preview?.atoms ?? savedAtoms;
 
   const byId = useMemo(() => new Map(atoms.map(a => [a.id, a])), [atoms]);
   const cell = useMemo(() => orthogonalCell(model), [model]);
-  // Frame the loaded network once so dragging an atom does not move the camera.
-  const [view] = useState(() => {
+  const tilted = Boolean(model && !cell);
+  const sectors = useMemo(() => showAngles && !tilted ? angleMap(byId, bonds, cell) : new Map<number, Sector>(),
+    [showAngles, tilted, byId, bonds, cell]);
+  const inspected = preview?.id ?? (selected.size === 1 ? [...selected][0] : undefined);
+
+  // Reframe on cell changes, keeping the camera still during a drag.
+  const box = model?.box.join();
+  function frameNetwork() {
     let { left, right, top, bottom } = cell ?? { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
     for (const atom of atoms) {
       left = Math.min(left, atom.x); right = Math.max(right, atom.x);
       top = Math.min(top, atom.y); bottom = Math.max(bottom, atom.y);
     }
     return {
+      box,
       x: atoms.length ? (left + right) / 2 : 0, y: atoms.length ? (top + bottom) / 2 : 0,
       width: Math.max(1, right - left), height: Math.max(1, bottom - top), initialScale: scale,
     };
-  });
+  }
+  const [view, setView] = useState(frameNetwork);
+  if (view.box !== box) setView(frameNetwork());
   const [canvasSize, setCanvasSize] = useState({ width: 800, height: 400 });
   const WORLD = Math.max(1, Math.min(50, (canvasSize.width - 52) / (view.width * view.initialScale),
     (canvasSize.height - 52) / (view.height * view.initialScale)));
   const MOVE_EPS = 3 / (scale * WORLD);
 
   const [showLabels, setShowLabels] = useState(false);
-  const [gridSnap, setGridSnap] = useState(true);
-  const [gridShow, setGridShow] = useState(true);
+  const [gridSnap, setGridSnap] = useState(!study);
+  const [gridShow, setGridShow] = useState(!study);
   const [gridSize, setGridSize] = useState(0.5);
   const snap = (v: number) => gridSnap ? Math.round(v / gridSize) * gridSize : v;
 
@@ -182,6 +197,19 @@ export default function CanvasView({
       ctx.restore();
     }
 
+    for (const [id, { start, gap, reentrant }] of sectors) {
+      if (!reentrant && id !== inspected) continue;
+      const { x, y } = byId.get(id)!;
+      ctx.beginPath();
+      ctx.arc(x, y, px(id === inspected ? 26 : 18), start, start + gap);
+      ctx.strokeStyle = reentrant ? "#c3650b" : "#087d76";
+      ctx.lineWidth = px(id === inspected ? 2.5 : 1.5);
+      ctx.stroke();
+      ctx.lineTo(x, y);
+      ctx.fillStyle = reentrant ? "#fbb3384a" : "#2dd4bf40";
+      ctx.fill();
+    }
+
     ctx.lineWidth = px2(2);
     ctx.globalAlpha = 0.95;
     bonds.forEach(b => {
@@ -230,7 +258,7 @@ export default function CanvasView({
       ctx.lineWidth = px2(1.8); ctx.strokeStyle = sel ? "#9a410d" : "#09565e"; ctx.stroke();
       ctx.fillStyle = "#111827"; ctx.font = `${px2(12)}px ui-sans-serif`; if (showLabels || sel) ctx.fillText(`${a.id}`, a.x + px2(10), a.y - px2(10));
     });
-  }, [atoms, bonds, scale, byId, selected, gridShow, gridSize, showLabels, WORLD, canvasSize, view, cell]);
+  }, [atoms, bonds, scale, byId, selected, gridShow, gridSize, showLabels, WORLD, canvasSize, view, cell, sectors, inspected]);
 
   function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
     const rr = Math.min(r, Math.abs(w)/2, Math.abs(h)/2);
@@ -264,7 +292,7 @@ export default function CanvasView({
     const dx = p.x - d.start.x, dy = p.y - d.start.y;
     if (!d.moved && Math.hypot(dx, dy) <= MOVE_EPS) return;
     d.moved = true;
-    setPreview(moveAtoms(savedAtoms, d.ids, d.id, dx, dy, gridSnap ? gridSize : 0));
+    setPreview({ id: d.id, atoms: moveAtoms(savedAtoms, d.ids, d.id, dx, dy, gridSnap ? gridSize : 0) });
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -273,7 +301,10 @@ export default function CanvasView({
     if (!d) return;
 
     if (d.moved) {
-      if (preview && preview !== savedAtoms && e.type !== "pointercancel") setAtoms(preview);
+      if (preview && preview.atoms !== savedAtoms && e.type !== "pointercancel") {
+        setAtoms(preview.atoms);
+        if (showAngles) setSelected(d.ids);
+      }
       setPreview(null);
     } else {
       const id = d.id;
@@ -402,48 +433,54 @@ export default function CanvasView({
   }, [editor, commitEditorIfOpen]);
 
   return (
-    <div
-      ref={wrapperRef}
-      tabIndex={0}
-      onKeyDown={onWrapperKeyDown}
-      className="relative"
-    >
-      <style>{`
-        .bond-k-input { -moz-appearance: textfield; }
-        .bond-k-input::-webkit-outer-spin-button,
-        .bond-k-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-      `}</style>
+    <div className={showAngles ? "angle-layout" : ""}>
+      <div
+        ref={wrapperRef}
+        tabIndex={0}
+        onKeyDown={onWrapperKeyDown}
+        className="relative"
+      >
+        <style>{`
+          .bond-k-input { -moz-appearance: textfield; }
+          .bond-k-input::-webkit-outer-spin-button,
+          .bond-k-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        `}</style>
 
-      <canvas
-        ref={canvasRef}
-        aria-label="Network editing canvas"
-        style={{ touchAction: "none", cursor: preview ? "grabbing" : "default" }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onDoubleClick={onDoubleClick}
-        onContextMenu={(e) => e.preventDefault()}
-      />
-
-      {editor && (
-        <input
-          ref={editorInputRef}
-          className="bond-k-input absolute z-10 rounded-xl shadow-sm px-2 py-1 text-xs font-mono bg-white
-                     border border-slate-300 outline-none focus:border-sky-400 ring-2 ring-sky-300"
-          aria-label="Bond stiffness" type="number" inputMode="decimal" step="0.001"
-          value={editor.value}
-          onChange={(e) => setEditor(ed => ed ? { ...ed, value: e.target.value } : ed)}
-          onBlur={() => commitEditorIfOpen(true)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") { commitEditorIfOpen(false); }
-            else if (e.key === "Enter") { (e.currentTarget as HTMLInputElement).blur(); }
-          }}
-          style={{ left: Math.max(4, Math.min(editor.left + 8, canvasSize.width - 92)), top: Math.max(4, editor.top - 12), width: 88 }}
-          autoFocus
+        <canvas
+          ref={canvasRef}
+          aria-label="Network editing canvas"
+          style={{ touchAction: "none", cursor: preview ? "grabbing" : "default" }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onDoubleClick={onDoubleClick}
+          onContextMenu={(e) => e.preventDefault()}
         />
-      )}
 
+        {editor && (
+          <input
+            ref={editorInputRef}
+            className="bond-k-input absolute z-10 rounded-xl shadow-sm px-2 py-1 text-xs font-mono bg-white
+                       border border-slate-300 outline-none focus:border-sky-400 ring-2 ring-sky-300"
+            aria-label="Bond stiffness" type="number" inputMode="decimal" step="0.001"
+            value={editor.value}
+            onChange={(e) => setEditor(ed => ed ? { ...ed, value: e.target.value } : ed)}
+            onBlur={() => commitEditorIfOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") { commitEditorIfOpen(false); }
+              else if (e.key === "Enter") { (e.currentTarget as HTMLInputElement).blur(); }
+            }}
+            style={{ left: Math.max(4, Math.min(editor.left + 8, canvasSize.width - 92)), top: Math.max(4, editor.top - 12), width: 88 }}
+            autoFocus
+          />
+        )}
+      </div>
+      {showAngles && <aside className="angle-panel" aria-label="Angle map">
+        <AngleReadout sectors={sectors} inspected={inspected} tilted={tilted} />
+        {study ? !preview && study :
+          <a href="?example=reentrant-honeycomb" target="_blank" rel="noreferrer">Explore the honeycomb study ↗</a>}
+      </aside>}
       <div className="view-tools">
         <div className="flex items-center gap-2">
           <label className="inline-flex items-center gap-1">

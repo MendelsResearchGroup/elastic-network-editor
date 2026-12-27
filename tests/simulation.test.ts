@@ -5,6 +5,7 @@ import { LammpsClient } from "lammps.js/client";
 import { lammpsClientUrl } from "../src/loadLammps.ts";
 import { calculateBoxMeasurement } from "../src/poisson.ts";
 import { generateLmp, parseLmp } from "../src/parse.ts";
+import { honeycomb } from "../src/honeycomb.ts";
 
 const asset = (path: string) => readFile(new URL("../public/" + path, import.meta.url), "utf8");
 
@@ -16,10 +17,11 @@ test("the client import uses an absolute public URL under the editor base", () =
   }
 });
 
-for (const scenario of ["compression", "heating", "homepage starter"]) {
+for (const scenario of ["compression", "heating", "homepage starter", "re-entrant honeycomb"]) {
   test(`${scenario} delivers measured frames with the real serial LAMMPS build`, async () => {
     let reference: number[] = [];
     let frames = 0, temperature: number | null = null;
+    let lastRecorded: number[] = [];
     const errors: string[] = [];
     const print = (message: unknown) => {
       const line = String(message);
@@ -30,10 +32,10 @@ for (const scenario of ["compression", "heating", "homepage starter"]) {
     try {
       client.start();
       const homepage = scenario === "homepage starter";
-      const input = homepage
+      const reentrant = scenario === "re-entrant honeycomb";
+      const { atoms, bonds, model } = reentrant ? honeycomb(220) : parseLmp(homepage
         ? await readFile(new URL("../examples/rotating-squares/rotating-squares.lmp", import.meta.url), "utf8")
-        : await asset("minimal_network.lmp");
-      const { atoms, bonds, model } = parseLmp(input);
+        : await asset("minimal_network.lmp"));
       client.writeFile("network.lmp", generateLmp(atoms, bonds, model));
       for (const name of ["init.mod", "potential.mod"]) client.writeFile(name, await asset("auxetic/" + name));
       const heating = scenario === "heating";
@@ -41,18 +43,26 @@ for (const scenario of ["compression", "heating", "homepage starter"]) {
       await client.runScriptAsync(script, data => {
         if (!reference.length) return;
         frames++;
-        assert.equal(data.particles?.count, homepage ? 32 : 16);
+        if (reentrant && data.step === 300000) lastRecorded = Array.from(data.box!.lengths);
+        assert.equal(data.particles?.count, reentrant ? 24 : homepage ? 32 : 16);
         temperature = data.computeScalars?.thermo_temp ?? null;
-      }, { every: homepage ? 1500 : 5000, computeScalars: heating ? ["thermo_temp"] : [] });
+      }, { every: homepage || reentrant ? 1500 : 5000, computeScalars: heating ? ["thermo_temp"] : [] });
       assert.deepEqual(errors, []);
       assert.ok(frames >= 20);
-      const [width, height] = client.syncBox({ copy: true }).lengths;
+      const [width, height] = reentrant ? lastRecorded : client.syncBox({ copy: true }).lengths;
       assert.ok(width > 0 && height > 0);
       if (heating) {
         assert.ok(temperature !== null && Number.isFinite(temperature));
       } else {
         const result = calculateBoxMeasurement({ width: reference[0], height: reference[1] }, { width, height });
         assert.ok(result && Math.abs(result.axialStrain + 0.03) < 1e-6);
+        if (reentrant) {
+          const csv = await readFile(new URL("../examples/reentrant-honeycomb/sweep.csv", import.meta.url), "utf8");
+          const row = csv.split("\n").find(line => line.startsWith("220,904297,"))!;
+          const ratio = Number(row.split(",")[8]);
+          assert.ok(result.poissonRatio !== null && Math.abs(result.poissonRatio - ratio) < 1e-5);
+          return;
+        }
         if (homepage) {
           assert.ok(result.poissonRatio !== null && Math.abs(result.poissonRatio + 1) < 0.01);
           return;
